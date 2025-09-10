@@ -1,18 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../bloc/email_bloc.dart';
-import '../bloc/email_event.dart';
-import '../bloc/email_state.dart';
+import '../provider/email_controller.dart';
 
-class EmailForm extends StatefulWidget {
+class EmailForm extends ConsumerStatefulWidget {
   const EmailForm({super.key});
 
   @override
-  State<EmailForm> createState() => _EmailFormState();
+  ConsumerState<EmailForm> createState() => _EmailFormState();
 }
 
-class _EmailFormState extends State<EmailForm> {
+class _EmailFormState extends ConsumerState<EmailForm> {
   final _controller = TextEditingController();
 
   @override
@@ -21,74 +19,61 @@ class _EmailFormState extends State<EmailForm> {
     super.dispose();
   }
 
-  void _onSubmit(BuildContext context) {
+  void _onSubmit() {
     FocusScope.of(context).unfocus();
-    context.read<EmailBloc>().add(const EmailSubmitted());
+    ref.read(emailControllerProvider.notifier).submit();
   }
 
   @override
   Widget build(BuildContext context) {
-    return BlocListener<EmailBloc, EmailState>(
-      listenWhen: (prev, curr) => curr is EmailSuccess || curr is EmailFailure,
-      listener: (context, state) {
-        if (state is EmailSuccess) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(const SnackBar(content: Text('Email is valid!')));
-        } else if (state is EmailFailure) {
-          ScaffoldMessenger.of(
-            context,
-          ).showSnackBar(SnackBar(content: Text(state.message)));
-        }
-      },
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _controller,
-            decoration: const InputDecoration(
-              labelText: 'Email',
-              hintText: 'you@example.com',
-            ),
-            keyboardType: TextInputType.emailAddress,
-            onChanged: (value) =>
-                context.read<EmailBloc>().add(EmailChanged(value)),
+    ref.listen<EmailState>(emailControllerProvider, (prev, curr) {
+      if (curr.status == EmailStatus.success) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('Email is valid!')));
+      } else if (curr.status == EmailStatus.failure) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(curr.message ?? 'Invalid email')));
+      }
+    });
+
+    final state = ref.watch(emailControllerProvider);
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TextField(
+          controller: _controller,
+          decoration: const InputDecoration(
+            labelText: 'Email',
+            hintText: 'you@example.com',
           ),
-          const SizedBox(height: 16),
-          BlocBuilder<EmailBloc, EmailState>(
-            buildWhen: (prev, curr) => prev.isValid != curr.isValid,
-            builder: (context, state) {
-              final isValid = state.isValid;
-              return Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  isValid ? 'Looks good' : 'Please enter a valid email',
-                  style: TextStyle(color: isValid ? Colors.green : Colors.red),
-                ),
-              );
-            },
+          keyboardType: TextInputType.emailAddress,
+          onChanged: (value) =>
+              ref.read(emailControllerProvider.notifier).onChanged(value),
+        ),
+        const SizedBox(height: 16),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: Text(
+            state.isValid ? 'Looks good' : 'Please enter a valid email',
+            style: TextStyle(color: state.isValid ? Colors.green : Colors.red),
           ),
-          const SizedBox(height: 24),
-          BlocBuilder<EmailBloc, EmailState>(
-            builder: (context, state) {
-              final isSubmitting = state is EmailSubmitting;
-              return SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: isSubmitting ? null : () => _onSubmit(context),
-                  child: isSubmitting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Text('Submit'),
-                ),
-              );
-            },
+        ),
+        const SizedBox(height: 24),
+        SizedBox(
+          width: double.infinity,
+          child: ElevatedButton(
+            onPressed: state.status == EmailStatus.submitting ? null : _onSubmit,
+            child: state.status == EmailStatus.submitting
+                ? const SizedBox(
+                    width: 16,
+                    height: 16,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Submit'),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
