@@ -1,16 +1,42 @@
 # bloc_email_demo
 
-A new Flutter project.
+A minimal Flutter + BLoC demo that validates an email address with local regex, showing real-time validation and submit flow.
 
-## Getting Started
+- State management: flutter_bloc + equatable
+- Platforms included: Android, iOS, Web, macOS, Windows, Linux
 
-This project is a starting point for a Flutter application.
+## Quick start
 
-A few resources to get you started if this is your first Flutter project:
+Requirements: Flutter SDK installed and at least one connected emulator/device. See SETUP.md for detailed steps.
 
-- [Lab: Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://docs.flutter.dev/cookbook)
+- Install dependencies
+  - make setup
+- List devices
+  - make devices
+- Run (requires explicit device to avoid prompts)
+  - make run DEVICE_ID=<device_id>
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## Development commands
+
+- Analyze: make analyze
+- Format: make format
+- Test (all): make test
+- Test single file: make test-file TEST=test/widget_test.dart
+- Test by name: make test-name NAME="Counter increments smoke test"
+
+## Build
+
+- Android APK (release): make build-apk
+- iOS (release, requires codesigning): make build-ios
+- Web (release): make build-web
+- macOS (release): make build-macos
+- Windows (release): make build-windows
+- Linux (release): make build-linux
+
+## Project structure (high-level)
+
+- lib/main.dart: App entry; Material 3 theme; home = EmailPage
+- lib/email/bloc: EmailBloc, events, and states (sequential transformer; local regex validation)
+- lib/email/view: EmailPage (BlocProvider), EmailForm (TextField + Submit; SnackBars on success/failure)
+
+See ARCHITECTURE.md for the bigger-picture flow and design notes.
